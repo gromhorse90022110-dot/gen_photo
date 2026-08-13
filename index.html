@@ -1,0 +1,1461 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>✨ Image Text Generator</title>
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700;900&family=Playfair+Display:wght@400;700;900&family=Oswald:wght@400;700&family=Pacifico&family=Roboto:wght@400;700;900&family=Dancing+Script:wght@700&family=Press+Start+2P&family=Bebas+Neue&family=Caveat:wght@700&family=Righteous&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --accent: #a78bfa;
+    }
+    * { box-sizing: border-box; }
+    body {
+      background: #0f0f1a;
+      color: #e2e8f0;
+      font-family: 'Montserrat', sans-serif;
+      min-height: 100vh;
+    }
+    /* Scrollbar */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: #1a1a2e; }
+    ::-webkit-scrollbar-thumb { background: #a78bfa; border-radius: 3px; }
+
+    .glass {
+      background: rgba(255,255,255,0.04);
+      backdrop-filter: blur(16px);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 16px;
+    }
+    .accent-btn {
+      background: linear-gradient(135deg, #a78bfa, #6366f1);
+      border: none;
+      color: #fff;
+      font-weight: 700;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all 0.2s;
+      box-shadow: 0 4px 20px rgba(167,139,250,0.3);
+    }
+    .accent-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 28px rgba(167,139,250,0.5);
+    }
+    .accent-btn:active { transform: translateY(0); }
+
+    .secondary-btn {
+      background: rgba(255,255,255,0.07);
+      border: 1px solid rgba(255,255,255,0.12);
+      color: #e2e8f0;
+      font-weight: 600;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .secondary-btn:hover {
+      background: rgba(255,255,255,0.13);
+      border-color: #a78bfa;
+      color: #a78bfa;
+    }
+
+    label { font-size: 12px; font-weight: 600; color: #94a3b8; letter-spacing: 0.05em; text-transform: uppercase; margin-bottom: 4px; display: block; }
+    input[type=text], input[type=number], select, textarea {
+      width: 100%;
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 8px;
+      color: #e2e8f0;
+      padding: 8px 12px;
+      font-size: 14px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    input[type=text]:focus, input[type=number]:focus, select:focus, textarea:focus {
+      border-color: #a78bfa;
+    }
+    select option { background: #1e1e3a; }
+    input[type=range] {
+      width: 100%;
+      accent-color: #a78bfa;
+      cursor: pointer;
+    }
+    input[type=color] {
+      width: 44px; height: 36px;
+      border-radius: 8px; border: 1px solid rgba(255,255,255,0.15);
+      cursor: pointer; background: transparent; padding: 2px;
+    }
+    .color-row { display: flex; align-items: center; gap: 8px; }
+    .color-row input[type=text] { flex: 1; }
+
+    /* Tab system */
+    .tab-btn {
+      padding: 7px 14px; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer;
+      border: 1px solid transparent; transition: all 0.2s; color: #94a3b8;
+      background: transparent;
+    }
+    .tab-btn.active {
+      background: rgba(167,139,250,0.15); border-color: #a78bfa; color: #a78bfa;
+    }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    /* Background Presets */
+    .bg-preset {
+      width: 48px; height: 36px; border-radius: 8px; cursor: pointer;
+      border: 2px solid transparent; transition: all 0.2s; flex-shrink: 0;
+    }
+    .bg-preset:hover { transform: scale(1.1); }
+    .bg-preset.selected { border-color: #a78bfa; box-shadow: 0 0 0 2px #a78bfa44; }
+
+    /* Canvas wrapper */
+    #canvasWrapper {
+      display: flex; align-items: center; justify-content: center;
+      padding: 20px;
+      background: repeating-conic-gradient(#1a1a2e 0% 25%, #141428 0% 50%) 0 0 / 20px 20px;
+      border-radius: 16px;
+      min-height: 340px;
+      overflow: hidden;
+    }
+    #mainCanvas {
+      max-width: 100%;
+      max-height: 600px;
+      border-radius: 4px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.6);
+      object-fit: contain;
+    }
+
+    /* Texture overlays */
+    .texture-btn {
+      padding: 6px 12px; border-radius: 7px; font-size: 11px; font-weight: 600;
+      cursor: pointer; border: 1px solid rgba(255,255,255,0.1); color: #94a3b8;
+      background: rgba(255,255,255,0.04); transition: all 0.2s;
+    }
+    .texture-btn.selected {
+      background: rgba(167,139,250,0.15); border-color: #a78bfa; color: #a78bfa;
+    }
+
+    /* Section headers */
+    .section-title {
+      font-size: 11px; font-weight: 700; color: #64748b; text-transform: uppercase;
+      letter-spacing: 0.1em; padding: 6px 0 8px; border-bottom: 1px solid rgba(255,255,255,0.06);
+      margin-bottom: 10px;
+    }
+
+    /* Glow effect for preview */
+    .preview-glow {
+      filter: drop-shadow(0 0 20px rgba(167,139,250,0.2));
+    }
+
+    /* Toast */
+    #toast {
+      position: fixed; bottom: 24px; right: 24px;
+      background: linear-gradient(135deg, #a78bfa, #6366f1);
+      color: white; padding: 12px 20px; border-radius: 12px;
+      font-weight: 600; font-size: 14px;
+      box-shadow: 0 8px 30px rgba(167,139,250,0.4);
+      transform: translateY(80px); opacity: 0; transition: all 0.3s;
+      z-index: 999;
+    }
+    #toast.show { transform: translateY(0); opacity: 1; }
+
+    .gradient-text {
+      background: linear-gradient(135deg, #a78bfa, #6366f1, #ec4899);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .row { display: flex; gap: 8px; }
+    .row > * { flex: 1; }
+
+    /* Shadow controls */
+    .shadow-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  </style>
+</head>
+<body>
+
+<div class="min-h-screen p-4 md:p-6">
+  <!-- Header -->
+  <div class="text-center mb-6">
+    <h1 class="text-3xl md:text-4xl font-black gradient-text mb-1">✨ Image Text Generator</h1>
+    <p class="text-slate-400 text-sm">Создавай красивые изображения с надписями</p>
+  </div>
+
+  <div class="max-w-7xl mx-auto grid grid-cols-1 xl:grid-cols-[360px_1fr] gap-6">
+
+    <!-- LEFT PANEL -->
+    <div class="flex flex-col gap-4">
+
+      <!-- Tab Navigation -->
+      <div class="glass p-3">
+        <div class="flex gap-2 flex-wrap">
+          <button class="tab-btn active" data-tab="text">✏️ Текст</button>
+          <button class="tab-btn" data-tab="background">🎨 Фон</button>
+          <button class="tab-btn" data-tab="effects">✨ Эффекты</button>
+          <button class="tab-btn" data-tab="canvas">📐 Холст</button>
+          <button class="tab-btn" data-tab="export">💾 Экспорт</button>
+        </div>
+      </div>
+
+      <!-- TEXT TAB -->
+      <div class="glass p-4 tab-panel active" data-panel="text">
+        <div class="section-title">📝 Текст</div>
+        <div class="flex flex-col gap-3">
+          <div>
+            <label>Текст надписи</label>
+            <textarea id="textInput" rows="3" placeholder="Введите ваш текст...">Привет, мир!</textarea>
+          </div>
+          <div class="row">
+            <div>
+              <label>Шрифт</label>
+              <select id="fontFamily">
+                <option value="Montserrat">Montserrat</option>
+                <option value="Playfair Display">Playfair Display</option>
+                <option value="Oswald">Oswald</option>
+                <option value="Pacifico">Pacifico</option>
+                <option value="Roboto">Roboto</option>
+                <option value="Dancing Script">Dancing Script</option>
+                <option value="Press Start 2P">Press Start 2P</option>
+                <option value="Bebas Neue">Bebas Neue</option>
+                <option value="Caveat">Caveat</option>
+                <option value="Righteous">Righteous</option>
+                <option value="Arial">Arial</option>
+                <option value="Georgia">Georgia</option>
+                <option value="Impact">Impact</option>
+              </select>
+            </div>
+            <div>
+              <label>Размер (px)</label>
+              <input type="number" id="fontSize" value="72" min="8" max="400"/>
+            </div>
+          </div>
+          <div class="row">
+            <div>
+              <label>Стиль</label>
+              <select id="fontStyle">
+                <option value="normal">Normal</option>
+                <option value="italic">Italic</option>
+              </select>
+            </div>
+            <div>
+              <label>Насыщенность</label>
+              <select id="fontWeight">
+                <option value="400">Regular</option>
+                <option value="700" selected>Bold</option>
+                <option value="900">Black</option>
+              </select>
+            </div>
+          </div>
+          <div class="row">
+            <div>
+              <label>Выравнивание</label>
+              <select id="textAlign">
+                <option value="center">По центру</option>
+                <option value="left">По левому</option>
+                <option value="right">По правому</option>
+              </select>
+            </div>
+            <div>
+              <label>Межстрочный (px)</label>
+              <input type="number" id="lineHeight" value="1.2" step="0.1" min="0.5" max="5"/>
+            </div>
+          </div>
+
+          <div class="section-title" style="margin-top:4px">🎨 Цвет текста</div>
+          <div>
+            <label>Режим заливки</label>
+            <select id="textColorMode">
+              <option value="solid">Сплошной</option>
+              <option value="gradient">Градиент</option>
+              <option value="rainbow">Радуга</option>
+            </select>
+          </div>
+          <div id="solidColorPanel">
+            <label>Цвет</label>
+            <div class="color-row">
+              <input type="color" id="textColor" value="#ffffff"/>
+              <input type="text" id="textColorHex" value="#ffffff" placeholder="#ffffff"/>
+            </div>
+          </div>
+          <div id="gradientColorPanel" style="display:none">
+            <div class="row">
+              <div>
+                <label>Цвет 1</label>
+                <div class="color-row">
+                  <input type="color" id="textGrad1" value="#ff6b6b"/>
+                  <input type="text" id="textGrad1Hex" value="#ff6b6b"/>
+                </div>
+              </div>
+              <div>
+                <label>Цвет 2</label>
+                <div class="color-row">
+                  <input type="color" id="textGrad2" value="#feca57"/>
+                  <input type="text" id="textGrad2Hex" value="#feca57"/>
+                </div>
+              </div>
+            </div>
+            <div style="margin-top:8px">
+              <label>Угол градиента: <span id="gradAngleVal">0</span>°</label>
+              <input type="range" id="gradAngle" min="0" max="360" value="0"/>
+            </div>
+          </div>
+
+          <div class="section-title" style="margin-top:4px">🖋 Обводка</div>
+          <div class="row">
+            <div>
+              <label>Толщина (px)</label>
+              <input type="number" id="strokeWidth" value="0" min="0" max="30"/>
+            </div>
+            <div>
+              <label>Цвет обводки</label>
+              <div class="color-row">
+                <input type="color" id="strokeColor" value="#000000"/>
+              </div>
+            </div>
+          </div>
+
+          <div class="section-title" style="margin-top:4px">📍 Позиция</div>
+          <div class="row">
+            <div>
+              <label>X (% от ширины)</label>
+              <input type="number" id="textX" value="50" min="0" max="100"/>
+            </div>
+            <div>
+              <label>Y (% от высоты)</label>
+              <input type="number" id="textY" value="50" min="0" max="100"/>
+            </div>
+          </div>
+          <div>
+            <label>Угол поворота: <span id="textRotVal">0</span>°</label>
+            <input type="range" id="textRotation" min="-180" max="180" value="0"/>
+          </div>
+          <div>
+            <label>Макс. ширина текста (% холста)</label>
+            <input type="number" id="textMaxWidth" value="90" min="10" max="100"/>
+          </div>
+          <div>
+            <label>Прозрачность текста: <span id="textOpacityVal">100</span>%</label>
+            <input type="range" id="textOpacity" min="0" max="100" value="100"/>
+          </div>
+          <div>
+            <label>Межбуквенный интервал: <span id="letterSpacingVal">0</span>px</label>
+            <input type="range" id="letterSpacing" min="-10" max="30" value="0"/>
+          </div>
+        </div>
+      </div>
+
+      <!-- BACKGROUND TAB -->
+      <div class="glass p-4 tab-panel" data-panel="background">
+        <div class="section-title">🖼 Тип фона</div>
+        <div class="flex flex-col gap-3">
+          <div>
+            <label>Тип</label>
+            <select id="bgType">
+              <option value="gradient">Градиент</option>
+              <option value="solid">Сплошной цвет</option>
+              <option value="image">Фото с Pexels</option>
+              <option value="pattern">Узор</option>
+              <option value="noise">Шум</option>
+            </select>
+          </div>
+
+          <!-- Solid -->
+          <div id="bgSolidPanel" style="display:none">
+            <label>Цвет фона</label>
+            <div class="color-row">
+              <input type="color" id="bgSolidColor" value="#1a1a2e"/>
+              <input type="text" id="bgSolidColorHex" value="#1a1a2e"/>
+            </div>
+          </div>
+
+          <!-- Gradient -->
+          <div id="bgGradientPanel">
+            <div class="section-title">Пресеты градиентов</div>
+            <div class="flex flex-wrap gap-2 mb-3" id="gradPresets"></div>
+            <div>
+              <label>Тип градиента</label>
+              <select id="gradType">
+                <option value="linear">Линейный</option>
+                <option value="radial">Радиальный</option>
+                <option value="conic">Конический</option>
+              </select>
+            </div>
+            <div style="margin-top:8px">
+              <label>Угол: <span id="bgGradAngleVal">135</span>°</label>
+              <input type="range" id="bgGradAngle" min="0" max="360" value="135"/>
+            </div>
+            <div class="row" style="margin-top:8px">
+              <div>
+                <label>Цвет 1</label>
+                <div class="color-row">
+                  <input type="color" id="bgColor1" value="#667eea"/>
+                  <input type="text" id="bgColor1Hex" value="#667eea"/>
+                </div>
+              </div>
+              <div>
+                <label>Цвет 2</label>
+                <div class="color-row">
+                  <input type="color" id="bgColor2" value="#764ba2"/>
+                  <input type="text" id="bgColor2Hex" value="#764ba2"/>
+                </div>
+              </div>
+            </div>
+            <div class="row" style="margin-top:8px">
+              <div>
+                <label>Цвет 3 (опц.)</label>
+                <div class="color-row">
+                  <input type="color" id="bgColor3" value="#f64f59"/>
+                  <input type="text" id="bgColor3Hex" value="#f64f59"/>
+                </div>
+              </div>
+              <div>
+                <label>Использовать 3-й</label>
+                <select id="useColor3">
+                  <option value="no">Нет</option>
+                  <option value="yes">Да</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- Image -->
+          <div id="bgImagePanel" style="display:none">
+            <div class="section-title">Фото-пресеты</div>
+            <div class="grid grid-cols-3 gap-2 mb-3" id="imagePresets"></div>
+            <div>
+              <label>Своё изображение</label>
+              <input type="file" id="bgImageUpload" accept="image/*" style="background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);border-radius:8px;color:#e2e8f0;padding:6px 10px;font-size:13px;width:100%;cursor:pointer;"/>
+            </div>
+            <div style="margin-top:8px">
+              <label>Яркость: <span id="bgBrightnessVal">100</span>%</label>
+              <input type="range" id="bgBrightness" min="10" max="200" value="100"/>
+            </div>
+            <div>
+              <label>Размытие: <span id="bgBlurVal">0</span>px</label>
+              <input type="range" id="bgBlur" min="0" max="40" value="0"/>
+            </div>
+            <div>
+              <label>Насыщенность: <span id="bgSatVal">100</span>%</label>
+              <input type="range" id="bgSat" min="0" max="300" value="100"/>
+            </div>
+            <div style="margin-top:8px">
+              <label>Цветовое наложение</label>
+              <div class="color-row">
+                <input type="color" id="overlayColor" value="#000000"/>
+                <input type="text" id="overlayColorHex" value="#000000"/>
+              </div>
+            </div>
+            <div>
+              <label>Прозрачность наложения: <span id="overlayOpacityVal">0</span>%</label>
+              <input type="range" id="overlayOpacity" min="0" max="100" value="0"/>
+            </div>
+          </div>
+
+          <!-- Pattern -->
+          <div id="bgPatternPanel" style="display:none">
+            <label>Тип узора</label>
+            <select id="patternType">
+              <option value="dots">Точки</option>
+              <option value="grid">Сетка</option>
+              <option value="diagonal">Диагональ</option>
+              <option value="hexagon">Шестиугольники</option>
+              <option value="waves">Волны</option>
+              <option value="triangles">Треугольники</option>
+            </select>
+            <div style="margin-top:8px">
+              <label>Цвет фона</label>
+              <div class="color-row">
+                <input type="color" id="patternBgColor" value="#1a1a2e"/>
+              </div>
+            </div>
+            <div style="margin-top:8px">
+              <label>Цвет узора</label>
+              <div class="color-row">
+                <input type="color" id="patternFgColor" value="#a78bfa"/>
+              </div>
+            </div>
+            <div style="margin-top:8px">
+              <label>Размер: <span id="patternSizeVal">30</span>px</label>
+              <input type="range" id="patternSize" min="10" max="100" value="30"/>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- EFFECTS TAB -->
+      <div class="glass p-4 tab-panel" data-panel="effects">
+        <div class="flex flex-col gap-3">
+          <div class="section-title">💡 Тень текста</div>
+          <div class="shadow-grid">
+            <div>
+              <label>X тени (px)</label>
+              <input type="number" id="shadowX" value="3" min="-50" max="50"/>
+            </div>
+            <div>
+              <label>Y тени (px)</label>
+              <input type="number" id="shadowY" value="3" min="-50" max="50"/>
+            </div>
+            <div>
+              <label>Размытие (px)</label>
+              <input type="number" id="shadowBlur" value="10" min="0" max="100"/>
+            </div>
+            <div>
+              <label>Цвет тени</label>
+              <input type="color" id="shadowColor" value="#000000"/>
+            </div>
+          </div>
+          <div>
+            <label>Прозрачность тени: <span id="shadowAlphaVal">60</span>%</label>
+            <input type="range" id="shadowAlpha" min="0" max="100" value="60"/>
+          </div>
+          <div>
+            <label>Кол-во теней (свечение): <span id="glowRepeatVal">1</span></label>
+            <input type="range" id="glowRepeat" min="1" max="5" value="1"/>
+          </div>
+
+          <div class="section-title">🔲 Подложка текста</div>
+          <div>
+            <label>Включить подложку</label>
+            <select id="useTextBg">
+              <option value="no">Нет</option>
+              <option value="yes">Да</option>
+            </select>
+          </div>
+          <div id="textBgPanel" style="display:none">
+            <div class="row">
+              <div>
+                <label>Цвет подложки</label>
+                <input type="color" id="textBgColor" value="#000000"/>
+              </div>
+              <div>
+                <label>Прозрачность: <span id="textBgAlphaVal">50</span>%</label>
+                <input type="range" id="textBgAlpha" min="0" max="100" value="50"/>
+              </div>
+            </div>
+            <div style="margin-top:8px">
+              <label>Скругление (px)</label>
+              <input type="number" id="textBgRadius" value="10" min="0" max="100"/>
+            </div>
+            <div>
+              <label>Отступ (px)</label>
+              <input type="number" id="textBgPadding" value="20" min="0" max="100"/>
+            </div>
+          </div>
+
+          <div class="section-title">🌊 Фильтры холста</div>
+          <div>
+            <label>Эффект: <span id="canvasEffectVal">0</span></label>
+            <select id="canvasEffect">
+              <option value="none">Нет</option>
+              <option value="vignette">Виньетка</option>
+              <option value="scanlines">Скан-линии</option>
+              <option value="grain">Зерно плёнки</option>
+            </select>
+          </div>
+          <div>
+            <label>Интенсивность: <span id="effectIntensityVal">50</span>%</label>
+            <input type="range" id="effectIntensity" min="0" max="100" value="50"/>
+          </div>
+
+          <div class="section-title">🔠 Текстовые эффекты</div>
+          <div>
+            <label>Декоративные элементы</label>
+            <select id="decorativeEl">
+              <option value="none">Нет</option>
+              <option value="underline">Линия под текстом</option>
+              <option value="overline">Линия над текстом</option>
+              <option value="box">Рамка</option>
+              <option value="stars">Звёзды</option>
+              <option value="dots_dec">Точки по краям</option>
+            </select>
+          </div>
+          <div>
+            <label>Цвет декора</label>
+            <input type="color" id="decorColor" value="#a78bfa"/>
+          </div>
+          <div>
+            <label>Толщина декора (px)</label>
+            <input type="number" id="decorThickness" value="3" min="1" max="20"/>
+          </div>
+        </div>
+      </div>
+
+      <!-- CANVAS TAB -->
+      <div class="glass p-4 tab-panel" data-panel="canvas">
+        <div class="flex flex-col gap-3">
+          <div class="section-title">📐 Размер холста</div>
+          <div>
+            <label>Пресеты размеров</label>
+            <select id="canvasSizePreset">
+              <option value="custom">Пользовательский</option>
+              <option value="1920x1080">1920×1080 (Full HD)</option>
+              <option value="1280x720">1280×720 (HD)</option>
+              <option value="3840x2160">3840×2160 (4K)</option>
+              <option value="1080x1080" selected>1080×1080 (Квадрат)</option>
+              <option value="1080x1920">1080×1920 (Stories)</option>
+              <option value="1200x630">1200×630 (OG)</option>
+              <option value="800x600">800×600</option>
+              <option value="2560x1440">2560×1440 (2K)</option>
+              <option value="512x512">512×512</option>
+              <option value="256x256">256×256</option>
+            </select>
+          </div>
+          <div class="row">
+            <div>
+              <label>Ширина (px)</label>
+              <input type="number" id="canvasWidth" value="1080" min="64" max="8000"/>
+            </div>
+            <div>
+              <label>Высота (px)</label>
+              <input type="number" id="canvasHeight" value="1080" min="64" max="8000"/>
+            </div>
+          </div>
+          <div>
+            <label>Соотношение сторон (зафиксировать)</label>
+            <select id="lockAspect">
+              <option value="no">Нет</option>
+              <option value="yes">Да</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- EXPORT TAB -->
+      <div class="glass p-4 tab-panel" data-panel="export">
+        <div class="flex flex-col gap-3">
+          <div class="section-title">💾 Параметры экспорта</div>
+          <div>
+            <label>Формат</label>
+            <select id="exportFormat">
+              <option value="image/png">PNG (без потерь)</option>
+              <option value="image/jpeg">JPEG (сжатый)</option>
+              <option value="image/webp">WebP</option>
+            </select>
+          </div>
+          <div>
+            <label>Качество (для JPEG/WebP): <span id="qualityVal">95</span>%</label>
+            <input type="range" id="exportQuality" min="10" max="100" value="95"/>
+          </div>
+          <div>
+            <label>Масштаб экспорта (DPI)</label>
+            <select id="exportScale">
+              <option value="1">1x (обычный)</option>
+              <option value="2" selected>2x (Retina)</option>
+              <option value="3">3x (высокий)</option>
+              <option value="4">4x (Ultra HD)</option>
+            </select>
+          </div>
+          <div>
+            <label>Имя файла</label>
+            <input type="text" id="fileName" value="my-image"/>
+          </div>
+          <div style="margin-top:4px">
+            <button class="accent-btn w-full py-3 text-base" onclick="downloadImage()">⬇️ Скачать изображение</button>
+          </div>
+          <div>
+            <button class="secondary-btn w-full py-2 text-sm" onclick="copyToClipboard()">📋 Копировать в буфер</button>
+          </div>
+          <div id="exportInfo" class="text-xs text-slate-400 text-center"></div>
+        </div>
+      </div>
+
+      <!-- Quick actions -->
+      <div class="glass p-3 flex gap-2">
+        <button class="accent-btn flex-1 py-2 text-sm" onclick="renderCanvas()">🔄 Обновить</button>
+        <button class="secondary-btn flex-1 py-2 text-sm" onclick="randomize()">🎲 Случайный</button>
+        <button class="secondary-btn px-3 py-2 text-sm" onclick="resetAll()">↺</button>
+      </div>
+    </div>
+
+    <!-- RIGHT PANEL - Preview -->
+    <div class="flex flex-col gap-4">
+      <div class="glass p-2">
+        <div id="canvasWrapper">
+          <canvas id="mainCanvas" class="preview-glow"></canvas>
+        </div>
+      </div>
+      <div class="glass p-3 flex flex-wrap gap-2 items-center justify-between">
+        <span id="canvasInfo" class="text-slate-400 text-sm"></span>
+        <button class="accent-btn px-6 py-2 text-sm" onclick="downloadImage()">⬇️ Скачать</button>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<div id="toast">✅ Готово!</div>
+
+<script>
+// ─── State ───────────────────────────────────────────────────────────────────
+const canvas = document.getElementById('mainCanvas');
+const ctx = canvas.getContext('2d');
+let bgImageObj = null;
+let currentBgUrl = '';
+
+// Gradient presets
+const gradPresets = [
+  { name:'Purple', c1:'#667eea', c2:'#764ba2', c3:null, angle:135 },
+  { name:'Sunset', c1:'#f64f59', c2:'#c471ed', c3:'#12c2e9', angle:135 },
+  { name:'Ocean', c1:'#2980b9', c2:'#6dd5fa', c3:'#ffffff', angle:135 },
+  { name:'Fire', c1:'#f7971e', c2:'#ffd200', c3:null, angle:135 },
+  { name:'Night', c1:'#0f0c29', c2:'#302b63', c3:'#24243e', angle:135 },
+  { name:'Aurora', c1:'#00b4db', c2:'#0083b0', c3:null, angle:135 },
+  { name:'Rose', c1:'#f953c6', c2:'#b91d73', c3:null, angle:135 },
+  { name:'Mint', c1:'#00b09b', c2:'#96c93d', c3:null, angle:135 },
+  { name:'Gold', c1:'#f7b733', c2:'#fc4a1a', c3:null, angle:45 },
+  { name:'Dark', c1:'#1a1a2e', c2:'#16213e', c3:'#0f3460', angle:135 },
+  { name:'Candy', c1:'#ff9a9e', c2:'#fecfef', c3:'#ffecd2', angle:135 },
+  { name:'Space', c1:'#243B55', c2:'#141E30', c3:null, angle:135 },
+];
+
+// Image presets from Pexels
+const imgPresets = [
+  { url: 'https://images.pexels.com/photos/7135053/pexels-photo-7135053.jpeg?auto=compress&cs=tinysrgb&fit=crop&h=400&w=600', label:'Pastel' },
+  { url: 'https://images.pexels.com/photos/6985049/pexels-photo-6985049.jpeg?auto=compress&cs=tinysrgb&fit=crop&h=400&w=600', label:'Green' },
+  { url: 'https://images.pexels.com/photos/7135074/pexels-photo-7135074.jpeg?auto=compress&cs=tinysrgb&fit=crop&h=400&w=600', label:'Multi' },
+  { url: 'https://images.pexels.com/photos/7130471/pexels-photo-7130471.jpeg?auto=compress&cs=tinysrgb&fit=crop&h=400&w=600', label:'Lights' },
+  { url: 'https://images.pexels.com/photos/7135073/pexels-photo-7135073.jpeg?auto=compress&cs=tinysrgb&fit=crop&h=400&w=600', label:'Soft' },
+  { url: 'https://images.pexels.com/photos/7130491/pexels-photo-7130491.jpeg?auto=compress&cs=tinysrgb&fit=crop&h=400&w=600', label:'Neon' },
+];
+
+// ─── Init UI ─────────────────────────────────────────────────────────────────
+function initUI() {
+  // Gradient presets
+  const gp = document.getElementById('gradPresets');
+  gradPresets.forEach((p, i) => {
+    const btn = document.createElement('div');
+    btn.className = 'bg-preset' + (i===0?' selected':'');
+    btn.title = p.name;
+    btn.style.background = p.c3
+      ? `linear-gradient(135deg, ${p.c1}, ${p.c2}, ${p.c3})`
+      : `linear-gradient(135deg, ${p.c1}, ${p.c2})`;
+    btn.onclick = () => {
+      document.querySelectorAll('.bg-preset').forEach(b=>b.classList.remove('selected'));
+      btn.classList.add('selected');
+      setVal('bgColor1', p.c1); setVal('bgColor1Hex', p.c1);
+      setVal('bgColor2', p.c2); setVal('bgColor2Hex', p.c2);
+      if (p.c3) { setVal('bgColor3', p.c3); setVal('bgColor3Hex', p.c3); setVal('useColor3','yes'); }
+      else { setVal('useColor3','no'); }
+      setVal('bgGradAngle', p.angle); setVal('bgGradAngleVal', p.angle+'°');
+      document.getElementById('bgGradAngleVal').textContent = p.angle;
+      renderCanvas();
+    };
+    gp.appendChild(btn);
+  });
+
+  // Image presets
+  const ip = document.getElementById('imagePresets');
+  imgPresets.forEach((p, i) => {
+    const wrapper = document.createElement('div');
+    wrapper.className = 'relative cursor-pointer';
+    wrapper.innerHTML = `<img src="${p.url}" alt="${p.label}" class="w-full h-16 object-cover rounded-lg border-2 border-transparent hover:border-purple-400 transition-all" title="${p.label}" />
+      <div class="absolute bottom-0 left-0 right-0 text-center text-xs font-bold text-white py-0.5" style="background:rgba(0,0,0,0.5);border-radius:0 0 6px 6px">${p.label}</div>`;
+    wrapper.onclick = () => { loadBgImage(p.url); };
+    ip.appendChild(wrapper);
+  });
+
+  bindAllEvents();
+  renderCanvas();
+}
+
+function setVal(id, val) {
+  const el = document.getElementById(id);
+  if (el) el.value = val;
+}
+
+// ─── Bind Events ──────────────────────────────────────────────────────────────
+function bindAllEvents() {
+  // Tabs
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+      document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+      btn.classList.add('active');
+      document.querySelector(`[data-panel="${btn.dataset.tab}"]`).classList.add('active');
+    });
+  });
+
+  // Range labels
+  const rangeLabels = {
+    'gradAngle':'gradAngleVal','bgGradAngle':'bgGradAngleVal','textRotation':'textRotVal',
+    'textOpacity':'textOpacityVal','letterSpacing':'letterSpacingVal','shadowAlpha':'shadowAlphaVal',
+    'glowRepeat':'glowRepeatVal','textBgAlpha':'textBgAlphaVal','effectIntensity':'effectIntensityVal',
+    'exportQuality':'qualityVal','bgBrightness':'bgBrightnessVal','bgBlur':'bgBlurVal',
+    'bgSat':'bgSatVal','overlayOpacity':'overlayOpacityVal','patternSize':'patternSizeVal',
+  };
+  Object.entries(rangeLabels).forEach(([inputId, labelId]) => {
+    const el = document.getElementById(inputId);
+    const lbl = document.getElementById(labelId);
+    if (el && lbl) el.addEventListener('input', () => { lbl.textContent = el.value; });
+  });
+
+  // Color sync (color picker → hex input)
+  const colorPairs = [
+    ['textColor','textColorHex'],['textGrad1','textGrad1Hex'],['textGrad2','textGrad2Hex'],
+    ['bgColor1','bgColor1Hex'],['bgColor2','bgColor2Hex'],['bgColor3','bgColor3Hex'],
+    ['bgSolidColor','bgSolidColorHex'],['overlayColor','overlayColorHex'],
+  ];
+  colorPairs.forEach(([picker, hex]) => {
+    const p = document.getElementById(picker), h = document.getElementById(hex);
+    if (p && h) {
+      p.addEventListener('input', () => { h.value = p.value; });
+      h.addEventListener('input', () => { if (/^#[0-9a-fA-F]{6}$/.test(h.value)) p.value = h.value; });
+    }
+  });
+
+  // bgType toggle
+  document.getElementById('bgType').addEventListener('change', toggleBgType);
+
+  // textColorMode toggle
+  document.getElementById('textColorMode').addEventListener('change', toggleTextColorMode);
+
+  // Canvas size preset
+  document.getElementById('canvasSizePreset').addEventListener('change', () => {
+    const v = document.getElementById('canvasSizePreset').value;
+    if (v !== 'custom') {
+      const [w,h] = v.split('x').map(Number);
+      setVal('canvasWidth', w); setVal('canvasHeight', h);
+    }
+  });
+
+  // useTextBg toggle
+  document.getElementById('useTextBg').addEventListener('change', () => {
+    document.getElementById('textBgPanel').style.display =
+      document.getElementById('useTextBg').value === 'yes' ? 'block' : 'none';
+  });
+
+  // File upload
+  document.getElementById('bgImageUpload').addEventListener('change', e => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = ev => loadBgImage(ev.target.result);
+    reader.readAsDataURL(file);
+  });
+
+  // Auto-render on most changes
+  const autoRenderIds = [
+    'textInput','fontFamily','fontSize','fontStyle','fontWeight','textAlign','lineHeight',
+    'textColor','textColorHex','textGrad1','textGrad2','gradAngle','textColorMode',
+    'strokeWidth','strokeColor','textX','textY','textRotation','textMaxWidth','textOpacity',
+    'letterSpacing','bgType','bgSolidColor','bgColor1','bgColor2','bgColor3','useColor3',
+    'bgGradAngle','gradType','bgBrightness','bgBlur','bgSat','overlayColor','overlayOpacity',
+    'patternType','patternBgColor','patternFgColor','patternSize',
+    'shadowX','shadowY','shadowBlur','shadowColor','shadowAlpha','glowRepeat',
+    'useTextBg','textBgColor','textBgAlpha','textBgRadius','textBgPadding',
+    'canvasEffect','effectIntensity','decorativeEl','decorColor','decorThickness',
+    'canvasWidth','canvasHeight','exportQuality','exportScale','exportFormat',
+  ];
+  autoRenderIds.forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.addEventListener('change', renderCanvas);
+    if (el && (el.tagName==='INPUT' && el.type !== 'file')) el.addEventListener('input', debounce(renderCanvas, 80));
+  });
+}
+
+function toggleBgType() {
+  const t = document.getElementById('bgType').value;
+  document.getElementById('bgSolidPanel').style.display = t==='solid'?'block':'none';
+  document.getElementById('bgGradientPanel').style.display = t==='gradient'?'block':'none';
+  document.getElementById('bgImagePanel').style.display = t==='image'?'block':'none';
+  document.getElementById('bgPatternPanel').style.display = (t==='pattern'||t==='noise')?'block':'none';
+}
+
+function toggleTextColorMode() {
+  const m = document.getElementById('textColorMode').value;
+  document.getElementById('solidColorPanel').style.display = m==='solid'?'block':'none';
+  document.getElementById('gradientColorPanel').style.display = (m==='gradient'||m==='rainbow')?'block':'none';
+}
+
+// ─── Load BG Image ────────────────────────────────────────────────────────────
+function loadBgImage(url) {
+  const img = new Image();
+  img.crossOrigin = 'anonymous';
+  img.onload = () => { bgImageObj = img; currentBgUrl = url; renderCanvas(); };
+  img.onerror = () => {
+    // Try without crossOrigin for data URLs
+    const img2 = new Image();
+    img2.onload = () => { bgImageObj = img2; renderCanvas(); };
+    img2.src = url;
+  };
+  img.src = url;
+  document.getElementById('bgType').value = 'image';
+  toggleBgType();
+}
+
+// ─── Debounce ─────────────────────────────────────────────────────────────────
+function debounce(fn, ms) {
+  let t; return (...a) => { clearTimeout(t); t = setTimeout(()=>fn(...a), ms); };
+}
+
+// ─── Get Value Helpers ────────────────────────────────────────────────────────
+const G = id => document.getElementById(id)?.value;
+const GN = id => parseFloat(G(id)) || 0;
+const GI = id => parseInt(G(id)) || 0;
+
+// ─── Main Render ──────────────────────────────────────────────────────────────
+function renderCanvas(forExport = false, scale = 1) {
+  const W = Math.max(64, GI('canvasWidth'));
+  const H = Math.max(64, GI('canvasHeight'));
+  const exportScale = forExport ? (parseInt(G('exportScale')) || 2) : 1;
+  const s = scale * exportScale;
+
+  canvas.width = W * s;
+  canvas.height = H * s;
+
+  if (!forExport) {
+    canvas.style.width = '';
+    canvas.style.height = '';
+  }
+
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  // ── Draw Background ──
+  const bgType = G('bgType');
+  if (bgType === 'gradient') drawGradientBg(W*s, H*s);
+  else if (bgType === 'solid') drawSolidBg(W*s, H*s);
+  else if (bgType === 'image') drawImageBg(W*s, H*s);
+  else if (bgType === 'pattern') drawPatternBg(W*s, H*s, s);
+  else if (bgType === 'noise') drawNoiseBg(W*s, H*s, s);
+
+  // ── Canvas Effects ──
+  const effect = G('canvasEffect');
+  const intensity = GN('effectIntensity') / 100;
+  if (effect !== 'none') drawCanvasEffect(W*s, H*s, effect, intensity);
+
+  // ── Draw Text ──
+  drawText(W*s, H*s, s);
+
+  // Update info
+  if (!forExport) {
+    const fmt = G('exportFormat');
+    const q = GN('exportQuality')/100;
+    const es = G('exportScale');
+    document.getElementById('canvasInfo').textContent =
+      `${W}×${H}px | ${fmt.split('/')[1].toUpperCase()} | Качество: ${GN('exportQuality')}% | Масштаб: ${es}x`;
+    document.getElementById('exportInfo').textContent =
+      `Итоговый размер: ${W*parseInt(es)}×${H*parseInt(es)}px`;
+  }
+  return canvas;
+}
+
+// ─── Background Drawers ───────────────────────────────────────────────────────
+function drawGradientBg(W, H) {
+  const c1 = G('bgColor1'), c2 = G('bgColor2'), c3 = G('bgColor3');
+  const use3 = G('useColor3') === 'yes';
+  const angle = GN('bgGradAngle');
+  const type = G('gradType');
+  let grad;
+  if (type === 'radial') {
+    grad = ctx.createRadialGradient(W/2, H/2, 0, W/2, H/2, Math.max(W,H)/1.5);
+  } else if (type === 'conic') {
+    grad = ctx.createConicGradient(angle * Math.PI / 180, W/2, H/2);
+  } else {
+    const rad = angle * Math.PI / 180;
+    const cx = Math.cos(rad), cy = Math.sin(rad);
+    const len = (Math.abs(cx*W) + Math.abs(cy*H)) / 2;
+    grad = ctx.createLinearGradient(W/2 - cx*len, H/2 - cy*len, W/2 + cx*len, H/2 + cy*len);
+  }
+  grad.addColorStop(0, c1);
+  if (use3) {
+    grad.addColorStop(0.5, c2);
+    grad.addColorStop(1, c3);
+  } else {
+    grad.addColorStop(1, c2);
+  }
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, W, H);
+}
+
+function drawSolidBg(W, H) {
+  ctx.fillStyle = G('bgSolidColor');
+  ctx.fillRect(0, 0, W, H);
+}
+
+function drawImageBg(W, H) {
+  if (!bgImageObj) {
+    drawGradientBg(W, H);
+    return;
+  }
+  // Filters
+  const br = GN('bgBrightness');
+  const bl = GN('bgBlur');
+  const sat = GN('bgSat');
+  ctx.filter = `brightness(${br}%) blur(${bl}px) saturate(${sat}%)`;
+  // Cover fit
+  const iw = bgImageObj.width, ih = bgImageObj.height;
+  const scale = Math.max(W/iw, H/ih);
+  const dx = (W - iw*scale)/2, dy = (H - ih*scale)/2;
+  ctx.drawImage(bgImageObj, dx, dy, iw*scale, ih*scale);
+  ctx.filter = 'none';
+  // Overlay
+  const oa = GN('overlayOpacity')/100;
+  if (oa > 0) {
+    const oc = G('overlayColor');
+    ctx.fillStyle = hexToRgba(oc, oa);
+    ctx.fillRect(0, 0, W, H);
+  }
+}
+
+function drawPatternBg(W, H, s) {
+  const type = G('patternType');
+  const bgC = G('patternBgColor');
+  const fgC = G('patternFgColor');
+  const size = GN('patternSize') * s;
+
+  ctx.fillStyle = bgC;
+  ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = fgC;
+  ctx.fillStyle = fgC;
+
+  if (type === 'dots') {
+    const r = size * 0.12;
+    for (let x = size/2; x < W; x += size) {
+      for (let y = size/2; y < H; y += size) {
+        ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI*2); ctx.fill();
+      }
+    }
+  } else if (type === 'grid') {
+    ctx.lineWidth = Math.max(1, s);
+    ctx.globalAlpha = 0.3;
+    for (let x = 0; x < W; x += size) { ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,H); ctx.stroke(); }
+    for (let y = 0; y < H; y += size) { ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(W,y); ctx.stroke(); }
+    ctx.globalAlpha = 1;
+  } else if (type === 'diagonal') {
+    ctx.lineWidth = Math.max(1, s);
+    ctx.globalAlpha = 0.3;
+    for (let i = -H; i < W+H; i += size) {
+      ctx.beginPath(); ctx.moveTo(i,0); ctx.lineTo(i+H,H); ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+  } else if (type === 'hexagon') {
+    const r2 = size * 0.5;
+    const w2 = Math.sqrt(3) * r2, h2 = 2 * r2;
+    for (let row = 0; row * (h2*0.75) < H + h2; row++) {
+      for (let col = 0; col * w2 < W + w2; col++) {
+        const cx = col * w2 + (row%2 ? w2/2 : 0);
+        const cy = row * (h2 * 0.75);
+        ctx.beginPath();
+        for (let i = 0; i < 6; i++) {
+          const a = Math.PI/180 * (60*i - 30);
+          const px = cx + r2*0.9*Math.cos(a), py = cy + r2*0.9*Math.sin(a);
+          i===0 ? ctx.moveTo(px,py) : ctx.lineTo(px,py);
+        }
+        ctx.closePath();
+        ctx.lineWidth = Math.max(1, s*0.5);
+        ctx.globalAlpha = 0.25; ctx.stroke(); ctx.globalAlpha = 1;
+      }
+    }
+  } else if (type === 'waves') {
+    ctx.lineWidth = Math.max(1, s*0.5);
+    ctx.globalAlpha = 0.4;
+    for (let y = size; y < H; y += size) {
+      ctx.beginPath();
+      for (let x = 0; x < W; x += 4) {
+        const yw = y + Math.sin(x / (size*0.8)) * (size*0.3);
+        x===0 ? ctx.moveTo(x,yw) : ctx.lineTo(x,yw);
+      }
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+  } else if (type === 'triangles') {
+    ctx.lineWidth = Math.max(1, s*0.5);
+    ctx.globalAlpha = 0.25;
+    for (let y = 0; y < H; y += size) {
+      for (let x = 0; x < W; x += size) {
+        ctx.beginPath();
+        ctx.moveTo(x, y+size); ctx.lineTo(x+size/2, y); ctx.lineTo(x+size, y+size);
+        ctx.closePath(); ctx.stroke();
+      }
+    }
+    ctx.globalAlpha = 1;
+  }
+}
+
+function drawNoiseBg(W, H, s) {
+  const imgData = ctx.createImageData(W, H);
+  const data = imgData.data;
+  const bgC = G('patternBgColor') || '#1a1a2e';
+  const rgb = hexToRgb(bgC);
+  for (let i = 0; i < data.length; i += 4) {
+    const noise = Math.random() * 80 - 40;
+    data[i]   = Math.min(255, Math.max(0, rgb.r + noise));
+    data[i+1] = Math.min(255, Math.max(0, rgb.g + noise));
+    data[i+2] = Math.min(255, Math.max(0, rgb.b + noise));
+    data[i+3] = 255;
+  }
+  ctx.putImageData(imgData, 0, 0);
+}
+
+// ─── Canvas Effects ───────────────────────────────────────────────────────────
+function drawCanvasEffect(W, H, effect, intensity) {
+  if (effect === 'vignette') {
+    const grad = ctx.createRadialGradient(W/2, H/2, Math.min(W,H)*0.3, W/2, H/2, Math.max(W,H)*0.75);
+    grad.addColorStop(0, 'rgba(0,0,0,0)');
+    grad.addColorStop(1, `rgba(0,0,0,${intensity*0.85})`);
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, W, H);
+  } else if (effect === 'scanlines') {
+    ctx.globalAlpha = intensity * 0.4;
+    ctx.fillStyle = '#000';
+    for (let y = 0; y < H; y += 3) { ctx.fillRect(0, y, W, 1); }
+    ctx.globalAlpha = 1;
+  } else if (effect === 'grain') {
+    ctx.globalAlpha = intensity * 0.15;
+    const imgData = ctx.createImageData(W, H);
+    const d = imgData.data;
+    for (let i = 0; i < d.length; i+=4) {
+      const v = Math.random()*255; d[i]=d[i+1]=d[i+2]=v; d[i+3]=255;
+    }
+    ctx.putImageData(imgData, 0, 0);
+    ctx.globalAlpha = 1;
+  }
+}
+
+// ─── Text Drawing ─────────────────────────────────────────────────────────────
+function drawText(W, H, s) {
+  const text = G('textInput') || '';
+  if (!text.trim()) return;
+
+  const fontFam = G('fontFamily') || 'Montserrat';
+  const fontSize = Math.max(8, GN('fontSize')) * s;
+  const fontStyle = G('fontStyle') || 'normal';
+  const fontWeight = G('fontWeight') || '700';
+  const align = G('textAlign') || 'center';
+  const lineH = GN('lineHeight') || 1.2;
+  const maxW = (GN('textMaxWidth') / 100) * W;
+  const opacity = GN('textOpacity') / 100;
+  const rotation = GN('textRotation') * Math.PI / 180;
+  const lspc = GN('letterSpacing') * s;
+
+  const tx = (GN('textX') / 100) * W;
+  const ty = (GN('textY') / 100) * H;
+
+  const strokeW = GN('strokeWidth') * s;
+  const strokeC = G('strokeColor');
+
+  // Shadow
+  const shX = GN('shadowX') * s, shY = GN('shadowY') * s;
+  const shBlur = GN('shadowBlur') * s;
+  const shC = G('shadowColor');
+  const shA = GN('shadowAlpha') / 100;
+  const glowN = GI('glowRepeat');
+
+  ctx.save();
+  ctx.translate(tx, ty);
+  ctx.rotate(rotation);
+  ctx.globalAlpha = opacity;
+
+  ctx.font = `${fontStyle} ${fontWeight} ${fontSize}px '${fontFam}', sans-serif`;
+  ctx.textAlign = align;
+  ctx.textBaseline = 'middle';
+
+  // Wrap text
+  const lines = wrapText(ctx, text, maxW, lspc);
+  const totalH = lines.length * fontSize * lineH;
+  const startY = -totalH/2 + fontSize*lineH*0.5;
+
+  // Text Background
+  if (G('useTextBg') === 'yes') {
+    const tbC = G('textBgColor');
+    const tbA = GN('textBgAlpha') / 100;
+    const tbR = GN('textBgRadius') * s;
+    const tbP = GN('textBgPadding') * s;
+    let maxMeasure = 0;
+    lines.forEach(l => {
+      const m = measureLine(ctx, l, lspc);
+      if (m > maxMeasure) maxMeasure = m;
+    });
+    const bx = align === 'center' ? -maxMeasure/2 - tbP
+              : align === 'left' ? -tbP : -maxMeasure - tbP;
+    const by = startY - fontSize*lineH*0.5 - tbP;
+    const bw = maxMeasure + tbP*2;
+    const bh = totalH + tbP*2;
+    ctx.fillStyle = hexToRgba(tbC, tbA);
+    roundRect(ctx, bx, by, bw, bh, tbR);
+  }
+
+  // Draw shadows / glow
+  for (let g = 0; g < glowN; g++) {
+    ctx.shadowColor = hexToRgba(shC, shA);
+    ctx.shadowOffsetX = shX;
+    ctx.shadowOffsetY = shY;
+    ctx.shadowBlur = shBlur * (g+1) * 0.7;
+    lines.forEach((line, i) => {
+      const y = startY + i * fontSize * lineH;
+      if (strokeW > 0) {
+        ctx.strokeStyle = strokeC;
+        ctx.lineWidth = strokeW;
+        ctx.lineJoin = 'round';
+        drawLineWithSpacing(ctx, line, 0, y, lspc, 'stroke');
+      }
+      const fill = getTextFill(W, H, fontSize, lines.length, fontFam, fontWeight, fontStyle);
+      ctx.fillStyle = fill;
+      drawLineWithSpacing(ctx, line, 0, y, lspc, 'fill');
+    });
+  }
+
+  ctx.shadowColor = 'transparent';
+  ctx.shadowBlur = 0; ctx.shadowOffsetX = 0; ctx.shadowOffsetY = 0;
+
+  // Draw decorative elements
+  const decor = G('decorativeEl');
+  if (decor !== 'none') {
+    drawDecorations(ctx, lines, startY, fontSize, lineH, maxW, decor, align, W, H, s);
+  }
+
+  ctx.restore();
+}
+
+function getTextFill(W, H, fontSize, lineCount, fam, weight, style) {
+  const mode = G('textColorMode');
+  if (mode === 'solid') return G('textColor');
+  if (mode === 'rainbow') {
+    const totalH2 = lineCount * fontSize * parseFloat(G('lineHeight') || 1.2);
+    const grad = ctx.createLinearGradient(-W/4, -totalH2/2, W/4, totalH2/2);
+    grad.addColorStop(0, '#ff0000');
+    grad.addColorStop(0.16, '#ff8800');
+    grad.addColorStop(0.33, '#ffff00');
+    grad.addColorStop(0.5, '#00ff00');
+    grad.addColorStop(0.66, '#0088ff');
+    grad.addColorStop(0.83, '#8800ff');
+    grad.addColorStop(1, '#ff0088');
+    return grad;
+  }
+  // gradient
+  const c1 = G('textGrad1'), c2 = G('textGrad2');
+  const angle = GN('gradAngle') * Math.PI / 180;
+  const len = (Math.abs(Math.cos(angle)*W) + Math.abs(Math.sin(angle)*H))*0.5;
+  const cx = Math.cos(angle), cy = Math.sin(angle);
+  const grad = ctx.createLinearGradient(-cx*len*0.5, -cy*len*0.5, cx*len*0.5, cy*len*0.5);
+  grad.addColorStop(0, c1);
+  grad.addColorStop(1, c2);
+  return grad;
+}
+
+function drawLineWithSpacing(ctx, text, x, y, spacing, mode) {
+  if (spacing === 0) {
+    mode === 'fill' ? ctx.fillText(text, x, y) : ctx.strokeText(text, x, y);
+    return;
+  }
+  const align = ctx.textAlign;
+  const total = measureLine(ctx, text, spacing);
+  let startX = x;
+  if (align === 'center') startX = x - total/2;
+  else if (align === 'right') startX = x - total;
+  ctx.save();
+  ctx.textAlign = 'left';
+  let cx = startX;
+  for (const ch of text) {
+    mode === 'fill' ? ctx.fillText(ch, cx, y) : ctx.strokeText(ch, cx, y);
+    cx += ctx.measureText(ch).width + spacing;
+  }
+  ctx.restore();
+}
+
+function measureLine(ctx, text, spacing) {
+  if (spacing === 0) return ctx.measureText(text).width;
+  let total = 0;
+  for (const ch of text) total += ctx.measureText(ch).width + spacing;
+  return total - spacing;
+}
+
+function wrapText(ctx, text, maxWidth, spacing) {
+  const paras = text.split('\n');
+  const lines = [];
+  paras.forEach(para => {
+    const words = para.split(' ');
+    let line = '';
+    words.forEach(word => {
+      const test = line ? line + ' ' + word : word;
+      if (measureLine(ctx, test, spacing) > maxWidth && line) {
+        lines.push(line);
+        line = word;
+      } else line = test;
+    });
+    lines.push(line);
+  });
+  return lines;
+}
+
+function drawDecorations(ctx, lines, startY, fontSize, lineH, maxW, decor, align, W, H, s) {
+  const col = G('decorColor');
+  const thick = GN('decorThickness') * s;
+  ctx.strokeStyle = col;
+  ctx.fillStyle = col;
+  ctx.lineWidth = thick;
+  const totalH = lines.length * fontSize * lineH;
+  const gap = fontSize * 0.3;
+
+  if (decor === 'underline') {
+    const y = startY + totalH/2 - fontSize*lineH*0.5 + gap;
+    const w = Math.min(maxW, maxW * 0.8);
+    const x = align === 'center' ? -w/2 : align === 'left' ? 0 : -w;
+    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x+w, y); ctx.stroke();
+  } else if (decor === 'overline') {
+    const y = startY - gap - thick;
+    const w = Math.min(maxW, maxW*0.8);
+    const x = align === 'center' ? -w/2 : align === 'left' ? 0 : -w;
+    ctx.beginPath(); ctx.moveTo(x,y); ctx.lineTo(x+w,y); ctx.stroke();
+  } else if (decor === 'box') {
+    const pw = maxW * 0.88, ph = totalH + gap*2;
+    const bx = align==='center'?-pw/2:align==='left'?-gap:-pw+gap;
+    const by = startY - gap - fontSize*lineH*0.5;
+    ctx.strokeRect(bx, by, pw, ph);
+  } else if (decor === 'stars') {
+    const y2 = startY + totalH/2 - fontSize*lineH*0.5 + gap;
+    const starR = thick * 3;
+    [-maxW*0.45, maxW*0.45].forEach(sx => {
+      drawStar(ctx, sx, y2-totalH/2, starR);
+    });
+  } else if (decor === 'dots_dec') {
+    const y3 = startY - fontSize*lineH*0.5;
+    const r2 = thick * 2;
+    const yCenter = y3 + totalH/2;
+    [-maxW*0.48, maxW*0.48].forEach(dx => {
+      ctx.beginPath(); ctx.arc(dx, yCenter, r2, 0, Math.PI*2); ctx.fill();
+    });
+  }
+}
+
+function drawStar(ctx, cx, cy, r) {
+  const spikes = 5, outerR = r, innerR = r*0.45;
+  let rot = Math.PI/2*3, step = Math.PI/spikes;
+  ctx.beginPath();
+  ctx.moveTo(cx, cy - outerR);
+  for (let i=0; i<spikes; i++) {
+    ctx.lineTo(cx + Math.cos(rot)*outerR, cy + Math.sin(rot)*outerR); rot += step;
+    ctx.lineTo(cx + Math.cos(rot)*innerR, cy + Math.sin(rot)*innerR); rot += step;
+  }
+  ctx.lineTo(cx, cy - outerR); ctx.closePath(); ctx.fill();
+}
+
+function roundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x+r, y);
+  ctx.lineTo(x+w-r, y); ctx.quadraticCurveTo(x+w, y, x+w, y+r);
+  ctx.lineTo(x+w, y+h-r); ctx.quadraticCurveTo(x+w, y+h, x+w-r, y+h);
+  ctx.lineTo(x+r, y+h); ctx.quadraticCurveTo(x, y+h, x, y+h-r);
+  ctx.lineTo(x, y+r); ctx.quadraticCurveTo(x, y, x+r, y);
+  ctx.closePath(); ctx.fill();
+}
+
+// ─── Utilities ────────────────────────────────────────────────────────────────
+function hexToRgba(hex, a) {
+  const r = hexToRgb(hex);
+  return `rgba(${r.r},${r.g},${r.b},${a})`;
+}
+function hexToRgb(hex) {
+  const r = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+  return r ? { r:parseInt(r[1],16), g:parseInt(r[2],16), b:parseInt(r[3],16) } : {r:0,g:0,b:0};
+}
+
+// ─── Download ─────────────────────────────────────────────────────────────────
+function downloadImage() {
+  const format = G('exportFormat');
+  const quality = GN('exportQuality') / 100;
+  const fname = (G('fileName') || 'my-image').trim();
+  const ext = format === 'image/jpeg' ? 'jpg' : format === 'image/webp' ? 'webp' : 'png';
+
+  // Re-render at export scale
+  renderCanvas(true);
+
+  setTimeout(() => {
+    const link = document.createElement('a');
+    link.download = `${fname}.${ext}`;
+    link.href = canvas.toDataURL(format, quality);
+    link.click();
+    showToast('🎉 Изображение скачано!');
+    // Restore preview
+    setTimeout(renderCanvas, 100);
+  }, 150);
+}
+
+async function copyToClipboard() {
+  renderCanvas(true);
+  try {
+    canvas.toBlob(async blob => {
+      await navigator.clipboard.write([new ClipboardItem({'image/png': blob})]);
+      showToast('📋 Скопировано в буфер!');
+      setTimeout(renderCanvas, 100);
+    });
+  } catch(e) {
+    showToast('❌ Ошибка копирования');
+    setTimeout(renderCanvas, 100);
+  }
+}
+
+// ─── Randomize ────────────────────────────────────────────────────────────────
+function randomize() {
+  const preset = gradPresets[Math.floor(Math.random()*gradPresets.length)];
+  setVal('bgColor1', preset.c1); setVal('bgColor1Hex', preset.c1);
+  setVal('bgColor2', preset.c2); setVal('bgColor2Hex', preset.c2);
+  if (preset.c3) { setVal('bgColor3', preset.c3); setVal('bgColor3Hex', preset.c3); setVal('useColor3','yes'); }
+  else setVal('useColor3', 'no');
+  setVal('bgGradAngle', preset.angle);
+  document.getElementById('bgGradAngleVal').textContent = preset.angle;
+  document.getElementById('bgType').value = 'gradient';
+  toggleBgType();
+
+  const fonts = ['Montserrat','Playfair Display','Oswald','Pacifico','Bebas Neue','Righteous','Dancing Script'];
+  setVal('fontFamily', fonts[Math.floor(Math.random()*fonts.length)]);
+  setVal('fontSize', 60 + Math.floor(Math.random()*60));
+
+  const colors = ['#ffffff','#ffe4e4','#e4f4ff','#fff3e4','#f0ffe4','#f4e4ff'];
+  const tc = colors[Math.floor(Math.random()*colors.length)];
+  setVal('textColor', tc); setVal('textColorHex', tc);
+  setVal('textColorMode', ['solid','gradient','rainbow'][Math.floor(Math.random()*3)]);
+  toggleTextColorMode();
+
+  const effects = ['none','vignette','grain'];
+  setVal('canvasEffect', effects[Math.floor(Math.random()*effects.length)]);
+
+  renderCanvas();
+  showToast('🎲 Случайный стиль!');
+}
+
+function resetAll() {
+  setVal('textInput','Привет, мир!'); setVal('fontFamily','Montserrat'); setVal('fontSize','72');
+  setVal('fontStyle','normal'); setVal('fontWeight','700'); setVal('textAlign','center');
+  setVal('lineHeight','1.2'); setVal('textColor','#ffffff'); setVal('textColorHex','#ffffff');
+  setVal('textColorMode','solid'); toggleTextColorMode();
+  setVal('strokeWidth','0'); setVal('textX','50'); setVal('textY','50');
+  setVal('textRotation','0'); document.getElementById('textRotVal').textContent='0';
+  setVal('textMaxWidth','90'); setVal('textOpacity','100'); setVal('letterSpacing','0');
+  setVal('bgType','gradient'); toggleBgType();
+  setVal('bgColor1','#667eea'); setVal('bgColor1Hex','#667eea');
+  setVal('bgColor2','#764ba2'); setVal('bgColor2Hex','#764ba2');
+  setVal('useColor3','no'); setVal('bgGradAngle','135');
+  document.getElementById('bgGradAngleVal').textContent = '135';
+  setVal('shadowX','3'); setVal('shadowY','3'); setVal('shadowBlur','10');
+  setVal('shadowAlpha','60'); document.getElementById('shadowAlphaVal').textContent='60';
+  setVal('canvasEffect','none'); setVal('decorativeEl','none');
+  setVal('canvasWidth','1080'); setVal('canvasHeight','1080');
+  setVal('exportFormat','image/png'); setVal('exportQuality','95');
+  document.getElementById('qualityVal').textContent='95';
+  renderCanvas();
+}
+
+// ─── Toast ────────────────────────────────────────────────────────────────────
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+// ─── Start ────────────────────────────────────────────────────────────────────
+window.addEventListener('load', () => {
+  initUI();
+  // Load first image preset by default after delay
+  setTimeout(() => {
+    loadBgImage(imgPresets[0].url);
+    document.getElementById('bgType').value = 'gradient';
+    toggleBgType();
+    renderCanvas();
+  }, 300);
+});
+</script>
+</body>
+</html>
